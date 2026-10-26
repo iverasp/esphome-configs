@@ -12,6 +12,7 @@ substitutions:
 #   ui/kindergarten.yaml Home Assistant sensor feeding the card
 #   ui/now-playing.yaml  Sendspin client feeding the "now playing" card/page
 #   ui/now-playing-page.yaml full-screen player (tap the artwork)
+#   ui/weather-page.yaml full-screen clock/weather (tap the clock card)
 packages:
   base: !include ../../../packages/base.yaml
   device: !include ../../../packages/devices/guition-esp32-p4-jc8012p4a1/guition-esp32-p4-jc8012p4a1.yaml
@@ -21,6 +22,7 @@ packages:
   kindergarten: !include ui/kindergarten.yaml
   now_playing: !include ui/now-playing.yaml
   now_playing_page: !include ui/now-playing-page.yaml
+  weather_page: !include ui/weather-page.yaml
 
 lvgl:
   id: main_lvgl

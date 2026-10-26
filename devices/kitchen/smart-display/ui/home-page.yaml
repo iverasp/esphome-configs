@@ -22,6 +22,7 @@ lvgl:
             align: CENTER
 
         # --- Upper left: clock / date / weather (updated in clock-weather.yaml)
+        # Tap to open the full-screen clock/weather page.
         - obj:
             id: clock_card
             styles: style_card
@@ -32,6 +33,11 @@ lvgl:
             height: 300
             pad_all: 24
             scrollable: false
+            clickable: true
+            on_click:
+              - lvgl.page.show:
+                  id: weather_page
+                  animation: NONE
             layout:
               type: flex
               flex_flow: COLUMN
@@ -54,6 +60,7 @@ lvgl:
                   width: SIZE_CONTENT
                   height: SIZE_CONTENT
                   pad_top: 10
+                  clickable: false
                   scrollable: false
                   layout:
                     type: flex
@@ -73,7 +80,9 @@ lvgl:
                         styles: style_text
 
         # --- Lower left: now playing (Sendspin, see now-playing.yaml) ---------
-        # Always shown; "Not playing" when nothing is loaded.
+        # Always shown; "Not playing" when nothing is loaded. The album
+        # artwork fills the whole card behind a dark scrim. Tap the card
+        # (outside the buttons) to open the full-screen player.
         - obj:
             id: now_playing_card
             styles: style_card
@@ -83,41 +92,46 @@ lvgl:
             width: 380
             height: 420
             pad_all: 24
+            clip_corner: true
             scrollable: false
+            clickable: true
+            on_click:
+              # No animation: with software rotation every animation frame
+              # is a full 1280x800 redraw (incl. two images), which stutters.
+              - lvgl.page.show:
+                  id: now_playing_page
+                  animation: NONE
             widgets:
-              # Artwork, with a music icon underneath when there is none.
-              # Tap to open the full-screen player (now-playing-page.yaml).
+              # Background artwork: 420x420, centred so it covers the
+              # 380x420 card (sides cropped, clipped by the card).
+              - image:
+                  id: np_artwork_widget
+                  align: CENTER
+                  clickable: false
+                  src: np_artwork
+                  hidden: true
+              # Scrim so text and buttons stay readable on bright covers.
               - obj:
-                  id: np_artwork_box
-                  align: TOP_MID
-                  width: 200
-                  height: 200
-                  radius: 12
-                  bg_color: 0x2A2D34
+                  id: np_artwork_scrim
+                  align: CENTER
+                  width: 380
+                  height: 420
+                  radius: 0
+                  bg_color: 0x000000
+                  bg_opa: 55%
                   border_width: 0
-                  pad_all: 0
-                  clip_corner: true
+                  clickable: false
                   scrollable: false
-                  clickable: true
-                  on_click:
-                    - lvgl.page.show:
-                        id: now_playing_page
-                        animation: FADE_IN
-                        time: 250ms
-                  widgets:
-                    - label:
-                        id: np_artwork_placeholder
-                        align: CENTER
-                        clickable: false
-                        text: "\U000F075A"
-                        text_font: font_np_icons
-                        styles: style_muted
-                    - image:
-                        id: np_artwork_widget
-                        align: CENTER
-                        clickable: false
-                        src: np_artwork
-                        hidden: true
+                  hidden: true
+              # Shown when there is no artwork.
+              - label:
+                  id: np_artwork_placeholder
+                  align: TOP_MID
+                  y: 50
+                  clickable: false
+                  text: "\U000F075A"
+                  text_font: font_np_icons
+                  styles: style_muted
               - label:
                   id: np_title_label
                   y: 208
