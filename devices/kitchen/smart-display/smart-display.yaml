@@ -13,9 +13,12 @@ substitutions:
 #   ui/now-playing.yaml  Sendspin client feeding the "now playing" card/page
 #   ui/now-playing-page.yaml full-screen player (tap the artwork)
 #   ui/weather-page.yaml full-screen clock/weather (tap the clock card)
+#   ui/recipes.yaml      full-screen recipe browser/reader (chef-hat button)
+#   ui/baby-camera.yaml  full-screen baby camera (baby-face button)
 packages:
   base: !include ../../../packages/base.yaml
   device: !include ../../../packages/devices/guition-esp32-p4-jc8012p4a1/guition-esp32-p4-jc8012p4a1.yaml
+  device_audio: !include ../../../packages/devices/guition-esp32-p4-jc8012p4a1/audio.yaml
   theme: !include ui/theme.yaml
   home_page: !include ui/home-page.yaml
   clock_weather: !include ui/clock-weather.yaml
@@ -23,12 +26,17 @@ packages:
   now_playing: !include ui/now-playing.yaml
   now_playing_page: !include ui/now-playing-page.yaml
   weather_page: !include ui/weather-page.yaml
+  recipes: !include ui/recipes.yaml
+  baby_camera: !include ui/baby-camera.yaml
 
 lvgl:
   id: main_lvgl
   displays: [tft_display]
   touchscreens: [tft_touch]
-  buffer_size: 6%
+  # Half-screen draw buffer. ESPHome tries internal RAM first for buffers of
+  # 1/4 screen or less (smaller values are rounded up to 1/8 = 256 KB), which
+  # starved I2S audio DMA and esp-hosted Wi-Fi. Larger buffers go to PSRAM.
+  buffer_size: 50%
   # P4 software rotation: keep draw chunks on a cache-line-friendly boundary.
   draw_rounding: 32
   byte_order: little_endian

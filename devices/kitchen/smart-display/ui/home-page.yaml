@@ -256,3 +256,41 @@ lvgl:
                         text_font: font_s
                         text_line_space: 6
                         styles: style_text
+
+        # --- Baby camera button (above the recipe button) ---------------------
+        - button:
+            styles: style_icon_button
+            align: BOTTOM_RIGHT
+            x: -50
+            y: -158
+            width: 88
+            height: 88
+            radius: 44
+            bg_color: 0x2A2D34
+            bg_opa: COVER
+            on_click:
+              - script.execute: baby_camera_open
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F0E7D"
+                  text_font: font_baby_camera_icons
+
+        # --- Recipe reader button (bottom right, over the card) ---------------
+        - button:
+            styles: style_icon_button
+            align: BOTTOM_RIGHT
+            x: -50
+            y: -50
+            width: 88
+            height: 88
+            radius: 44
+            bg_color: 0x2A2D34
+            bg_opa: COVER
+            on_click:
+              - script.execute: recipe_open
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F0B7C"
+                  text_font: font_recipe_icons

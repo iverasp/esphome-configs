@@ -1,0 +1,693 @@
+# Recipe reader: two full-screen pages, opened from the chef-hat button on
+# the home page.
+#
+#   recipe_browse_page  lists the folders/documents of the current folder
+#   recipe_reader_page  shows a recipe document as two pages side by side
+#
+# The recipe API (${recipe_api_url}) serves:
+#   GET /contents[/<folder>]  -> {"items": [{name, type: folder|document, url}]}
+#   GET /contents/<doc>.md    -> {"name", "body": "<markdown>", ...}
+# Item urls are already percent-encoded, so they are appended as-is.
+#
+#  +--------------------------------------------------------------+
+#  | [<]  Pizza                                             [x]   |
+#  |  +-----------------+ +-----------------+ +-----------------+ |
+#  |  | [] breakfast    | | [] burger       | | Pølsepizza      | |
+#  |  +-----------------+ +-----------------+ +-----------------+ |
+#  +--------------------------------------------------------------+
+#  +--------------------------------------------------------------+
+#  | [<]  Lasagne                                       [≡]  [x]   |
+#  |  +------------+  Kutt pancetta ...   |  La småkoke ...        |
+#  |  | Ingredienser|  ...                 |  ...                  |
+#  |  | 400g ...   |                      |                        |
+#  |  +------------+    [<]   1–2 / 3   [>]                        |
+#  +--------------------------------------------------------------+
+
+substitutions:
+  # The display can't use "localhost" (that is the ESP itself).
+  recipe_api_url: "http://192.168.1.66:8080"
+
+http_request:
+  verify_ssl: false
+  timeout: 10s
+
+json:
+
+font:
+  - file: ${mdi_font_url}
+    id: font_recipe_icons
+    size: 44
+    bpp: 4
+    glyphs:
+      - "\U000F0B7C" # chef-hat (home page button)
+      - "\U000F024B" # folder
+      - "\U000F09EE" # file-document-outline
+      - "\U000F004D" # arrow-left
+      - "\U000F0141" # chevron-left
+      - "\U000F0142" # chevron-right
+      - "\U000F0156" # close
+      - "\U000F0279" # format-list-bulleted (ingredients toggle)
+
+globals:
+  # Folder navigation stack (top = folder shown on the browse page).
+  - id: recipe_stack_urls
+    type: std::vector<std::string>
+  - id: recipe_stack_titles
+    type: std::vector<std::string>
+  # Items of the folder currently listed.
+  - id: recipe_item_names
+    type: std::vector<std::string>
+  - id: recipe_item_urls
+    type: std::vector<std::string>
+  - id: recipe_item_folder
+    type: std::vector<int>
+  # Open document, split into pages that fit one text column.
+  - id: recipe_doc_title
+    type: std::string
+  # Instructions (or the whole body) and ingredients of the open document.
+  - id: recipe_text
+    type: std::string
+  - id: recipe_ingredients
+    type: std::string
+  # Ingredients panel visible; reset to shown for every opened document.
+  - id: recipe_show_ingredients
+    type: bool
+    initial_value: "true"
+  - id: recipe_pages
+    type: std::vector<std::string>
+  # Index of the left-hand page (always even).
+  - id: recipe_page_index
+    type: int
+    initial_value: "0"
+  # Result of the last fetch: 0 = error, 1 = folder listing, 2 = document.
+  - id: recipe_result
+    type: int
+    initial_value: "0"
+
+script:
+  # Called by the home page button.
+  - id: recipe_open
+    then:
+      - lambda: |-
+          id(recipe_stack_urls) = {"/contents"};
+          id(recipe_stack_titles) = {"Oppskrifter"};
+      - lvgl.page.show:
+          id: recipe_browse_page
+          animation: NONE
+      - script.execute: recipe_load_top
+
+  # (Re)load the folder on top of the navigation stack.
+  - id: recipe_load_top
+    then:
+      - lvgl.label.update:
+          id: recipe_browse_title
+          text: !lambda return id(recipe_stack_titles).back();
+      - lvgl.widget.hide: recipe_browse_back_button
+      - script.execute:
+          id: recipe_fetch
+          url: !lambda return id(recipe_stack_urls).back();
+
+  - id: recipe_browse_back
+    then:
+      - if:
+          condition:
+            lambda: return id(recipe_stack_urls).size() > 1;
+          then:
+            - lambda: |-
+                id(recipe_stack_urls).pop_back();
+                id(recipe_stack_titles).pop_back();
+            - script.execute: recipe_load_top
+          else:
+            - lvgl.page.show:
+                id: home_page
+                animation: NONE
+
+  # Tap on a tile in the folder listing.
+  - id: recipe_item_click
+    parameters:
+      index: int
+    then:
+      - lambda: |-
+          if (index < 0 || index >= (int) id(recipe_item_urls).size())
+            return;
+          const auto &url = id(recipe_item_urls)[index];
+          const auto &name = id(recipe_item_names)[index];
+          if (id(recipe_item_folder)[index]) {
+            id(recipe_stack_urls).push_back(url);
+            id(recipe_stack_titles).push_back(name);
+            id(recipe_load_top).execute();
+          } else {
+            id(recipe_doc_title) = name;
+            id(recipe_fetch).execute(url);
+          }
+
+  - id: recipe_fetch
+    mode: restart
+    parameters:
+      url: string
+    then:
+      - lvgl.label.update:
+          id: recipe_status
+          text: "Laster …"
+      - lvgl.widget.show: recipe_status
+      - lambda: id(recipe_result) = 0;
+      - http_request.get:
+          url: !lambda return std::string("${recipe_api_url}") + url;
+          capture_response: true
+          max_response_buffer_size: 65536
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code != 200) {
+                    ESP_LOGW("recipes", "HTTP %d for %s", response->status_code, url.c_str());
+                    return;
+                  }
+                  JsonDocument doc = json::parse_json(body);
+                  if (doc["items"].is<JsonArray>()) {
+                    id(recipe_item_names).clear();
+                    id(recipe_item_urls).clear();
+                    id(recipe_item_folder).clear();
+                    for (JsonObject item : doc["items"].as<JsonArray>()) {
+                      std::string name = item["name"] | "";
+                      std::string type = item["type"] | "";
+                      std::string item_url = item["url"] | "";
+                      if (item_url.empty())
+                        continue;
+                      if (type != "folder" && name.size() > 3 &&
+                          name.compare(name.size() - 3, 3, ".md") == 0)
+                        name.resize(name.size() - 3);
+                      id(recipe_item_names).push_back(name);
+                      id(recipe_item_urls).push_back(item_url);
+                      id(recipe_item_folder).push_back(type == "folder" ? 1 : 0);
+                    }
+                    id(recipe_result) = 1;
+                  } else if (doc["body"].is<const char *>()) {
+                    // Light markdown cleanup: drop heading markers, bold
+                    // markers and carriage returns.
+                    auto clean = [](const std::string &src) {
+                      std::string text;
+                      text.reserve(src.size());
+                      bool line_start = true;
+                      for (size_t i = 0; i < src.size(); i++) {
+                        char c = src[i];
+                        if (c == '\r')
+                          continue;
+                        if (line_start && c == '#') {
+                          while (i < src.size() && src[i] == '#') i++;
+                          while (i < src.size() && src[i] == ' ') i++;
+                          i--;
+                          line_start = false;
+                          continue;
+                        }
+                        if (c == '*' && i + 1 < src.size() && src[i + 1] == '*') {
+                          i++;
+                          continue;
+                        }
+                        text += c;
+                        line_start = c == '\n';
+                      }
+                      return text;
+                    };
+                    // Prefer the split ingredients/instructions; fall back
+                    // to the whole body when the recipe has no such sections.
+                    std::string ingredients = doc["ingredients"] | "";
+                    std::string instructions = doc["instructions"] | "";
+                    if (!ingredients.empty() || !instructions.empty()) {
+                      id(recipe_ingredients) = clean(ingredients);
+                      id(recipe_text) = clean(instructions);
+                    } else {
+                      id(recipe_ingredients) = "";
+                      id(recipe_text) = clean(doc["body"].as<std::string>());
+                    }
+                    id(recipe_show_ingredients) = !id(recipe_ingredients).empty();
+                    id(recipe_result) = 2;
+                  }
+          on_error:
+            then:
+              - logger.log:
+                  level: WARN
+                  tag: recipes
+                  format: "Request failed: %s"
+                  args: [url.c_str()]
+      - if:
+          condition:
+            lambda: return id(recipe_result) == 1;
+          then:
+            - lvgl.widget.hide: recipe_status
+            - if:
+                condition:
+                  lambda: return id(recipe_stack_urls).size() > 1;
+                then:
+                  - lvgl.widget.show: recipe_browse_back_button
+            - script.execute: recipe_build_list
+      - if:
+          condition:
+            lambda: return id(recipe_result) == 2;
+          then:
+            - lvgl.widget.hide: recipe_status
+            - lvgl.label.update:
+                id: recipe_reader_title
+                text: !lambda return id(recipe_doc_title);
+            - lvgl.page.show:
+                id: recipe_reader_page
+                animation: NONE
+            - lambda: |-
+                lv_label_set_text(id(recipe_ingredients_label), id(recipe_ingredients).c_str());
+                lv_obj_scroll_to_y(id(recipe_ingredients_panel), 0, LV_ANIM_OFF);
+                if (id(recipe_ingredients).empty())
+                  lv_obj_add_flag(id(recipe_ingredients_toggle), LV_OBJ_FLAG_HIDDEN);
+                else
+                  lv_obj_remove_flag(id(recipe_ingredients_toggle), LV_OBJ_FLAG_HIDDEN);
+            - script.execute: recipe_layout
+      - if:
+          condition:
+            lambda: return id(recipe_result) == 0;
+          then:
+            - lvgl.label.update:
+                id: recipe_status
+                text: "Kunne ikke hente oppskrifter"
+            - lvgl.widget.show: recipe_browse_back_button
+
+  # Rebuild the tiles of recipe_list from recipe_item_*. Tiles are created
+  # with the LVGL API since their number is only known at runtime.
+  - id: recipe_build_list
+    then:
+      - lambda: |-
+          lv_obj_t *list = id(recipe_list);
+          lv_obj_clean(list);
+          lv_obj_scroll_to_y(list, 0, LV_ANIM_OFF);
+          const lv_font_t *icon_font =
+              lv_obj_get_style_text_font(id(recipe_icon_font_ref), LV_PART_MAIN);
+          for (size_t i = 0; i < id(recipe_item_names).size(); i++) {
+            bool folder = id(recipe_item_folder)[i];
+            lv_obj_t *tile = lv_button_create(list);
+            lv_obj_set_size(tile, 380, 96);
+            lv_obj_set_style_bg_color(tile, lv_color_hex(folder ? 0x22252C : 0x16181D), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(tile, lv_color_hex(0x2F333B), (lv_style_selector_t) LV_PART_MAIN | (lv_style_selector_t) LV_STATE_PRESSED);
+            lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, LV_PART_MAIN);
+            lv_obj_set_style_radius(tile, 20, LV_PART_MAIN);
+            lv_obj_set_style_border_width(tile, 0, LV_PART_MAIN);
+            lv_obj_set_style_shadow_width(tile, 0, LV_PART_MAIN);
+            lv_obj_set_style_pad_hor(tile, 20, LV_PART_MAIN);
+            lv_obj_set_style_pad_column(tile, 16, LV_PART_MAIN);
+            lv_obj_set_flex_flow(tile, LV_FLEX_FLOW_ROW);
+            lv_obj_set_flex_align(tile, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_remove_flag(tile, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_add_flag(tile, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+
+            lv_obj_t *icon = lv_label_create(tile);
+            lv_obj_set_style_text_font(icon, icon_font, LV_PART_MAIN);
+            lv_obj_set_style_text_color(icon, lv_color_hex(folder ? 0xF2C14E : 0x8A8F98), LV_PART_MAIN);
+            lv_label_set_text(icon, folder ? "\U000F024B" : "\U000F09EE");
+
+            lv_obj_t *label = lv_label_create(tile);
+            lv_obj_set_flex_grow(label, 1);
+            lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
+            lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+            lv_label_set_text(label, id(recipe_item_names)[i].c_str());
+
+            lv_obj_add_event_cb(tile, [](lv_event_t *e) {
+              id(recipe_item_click).execute((int) (intptr_t) lv_event_get_user_data(e));
+            }, LV_EVENT_CLICKED, (void *) (intptr_t) i);
+          }
+          if (id(recipe_item_names).empty()) {
+            lv_obj_t *label = lv_label_create(list);
+            lv_obj_set_style_text_color(label, lv_color_hex(0x8A8F98), LV_PART_MAIN);
+            lv_label_set_text(label, "Tom mappe");
+          }
+
+  # Show/hide the ingredients panel and size the two text columns to the
+  # remaining width, then re-paginate.
+  #   panel shown:  [ingredients 40..420] [460..820] | [860..1220]
+  #   panel hidden: [60..600] | [680..1220]
+  - id: recipe_layout
+    then:
+      - lambda: |-
+          bool show = id(recipe_show_ingredients);
+          if (show)
+            lv_obj_remove_flag(id(recipe_ingredients_panel), LV_OBJ_FLAG_HIDDEN);
+          else
+            lv_obj_add_flag(id(recipe_ingredients_panel), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_style_bg_opa(id(recipe_ingredients_toggle), show ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+          int32_t left_x = show ? 460 : 60;
+          int32_t right_x = show ? 860 : 680;
+          int32_t width = show ? 360 : 540;
+          lv_obj_set_x(id(recipe_page_left), left_x);
+          lv_obj_set_width(id(recipe_page_left), width);
+          lv_obj_set_x(id(recipe_page_divider), (left_x + width + right_x) / 2 - 1);
+          lv_obj_set_x(id(recipe_page_right), right_x);
+          lv_obj_set_width(id(recipe_page_right), width);
+      - script.execute: recipe_paginate
+
+  - id: recipe_toggle_ingredients
+    then:
+      - lambda: id(recipe_show_ingredients) = !id(recipe_show_ingredients);
+      - script.execute: recipe_layout
+
+  # Split the instructions (recipe_text) into pages that fit one text
+  # column, measured with the column's own font, width and line spacing.
+  - id: recipe_paginate
+    then:
+      - lambda: |-
+          lv_obj_t *col = id(recipe_page_left);
+          lv_obj_update_layout(col);
+          const lv_font_t *font = lv_obj_get_style_text_font(col, LV_PART_MAIN);
+          int32_t line_space = lv_obj_get_style_text_line_space(col, LV_PART_MAIN);
+          int32_t width = lv_obj_get_content_width(col);
+          int32_t height = lv_obj_get_content_height(col);
+          auto fits = [&](const std::string &s) {
+            lv_point_t size;
+            lv_text_get_size(&size, s.c_str(), font, 0, line_space, width, LV_TEXT_FLAG_NONE);
+            return size.y <= height;
+          };
+
+          std::string text = id(recipe_text);
+          std::vector<std::string> pages;
+          std::string page;
+          size_t pos = 0;
+          while (pos <= text.size()) {
+            size_t end = text.find('\n', pos);
+            if (end == std::string::npos)
+              end = text.size();
+            std::string line = text.substr(pos, end - pos);
+            pos = end + 1;
+            // Don't start a page with blank lines.
+            if (page.empty() && line.empty())
+              continue;
+            std::string candidate = page.empty() ? line : page + "\n" + line;
+            if (page.empty() || fits(candidate)) {
+              page = candidate;
+            } else {
+              pages.push_back(page);
+              page = line;
+            }
+          }
+          if (!page.empty() || pages.empty())
+            pages.push_back(page);
+          id(recipe_pages) = pages;
+          id(recipe_page_index) = 0;
+      - script.execute: recipe_show_pages
+
+  - id: recipe_show_pages
+    then:
+      - lambda: |-
+          auto &pages = id(recipe_pages);
+          int n = pages.size();
+          int i = id(recipe_page_index);
+          lv_label_set_text(id(recipe_page_left), i < n ? pages[i].c_str() : "");
+          lv_label_set_text(id(recipe_page_right), i + 1 < n ? pages[i + 1].c_str() : "");
+          char buf[48];
+          if (i + 1 < n)
+            snprintf(buf, sizeof(buf), "%d–%d / %d", i + 1, i + 2, n);
+          else
+            snprintf(buf, sizeof(buf), "%d / %d", i + 1, n);
+          lv_label_set_text(id(recipe_page_indicator), buf);
+          lv_obj_set_state(id(recipe_prev_button), LV_STATE_DISABLED, i == 0);
+          lv_obj_set_state(id(recipe_next_button), LV_STATE_DISABLED, i + 2 >= n);
+
+  - id: recipe_prev
+    then:
+      - lambda: |-
+          if (id(recipe_page_index) >= 2)
+            id(recipe_page_index) -= 2;
+      - script.execute: recipe_show_pages
+
+  - id: recipe_next
+    then:
+      - lambda: |-
+          if (id(recipe_page_index) + 2 < (int) id(recipe_pages).size())
+            id(recipe_page_index) += 2;
+      - script.execute: recipe_show_pages
+
+lvgl:
+  style_definitions:
+    - id: style_recipe_column
+      text_font: font_m
+      text_color: 0xFFFFFF
+      text_line_space: 6
+      pad_all: 0
+  pages:
+    # --- Folder listing -------------------------------------------------------
+    - id: recipe_browse_page
+      bg_color: 0x000000
+      scrollable: false
+      widgets:
+        - button:
+            id: recipe_browse_back_button
+            styles: style_icon_button
+            x: 24
+            y: 24
+            width: 72
+            height: 72
+            radius: 36
+            hidden: true
+            on_click:
+              - script.execute: recipe_browse_back
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F004D"
+                  text_font: font_recipe_icons
+        - label:
+            id: recipe_browse_title
+            x: 116
+            y: 38
+            width: 1000
+            long_mode: dot
+            text: "Oppskrifter"
+            text_font: font_m
+            styles: style_text
+        - button:
+            styles: style_icon_button
+            align: TOP_RIGHT
+            x: -24
+            y: 24
+            width: 72
+            height: 72
+            radius: 36
+            on_click:
+              - lvgl.page.show:
+                  id: home_page
+                  animation: NONE
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F0156"
+                  text_font: font_recipe_icons
+        - obj:
+            id: recipe_list
+            styles: style_transparent
+            x: 40
+            y: 120
+            width: 1200
+            height: 660
+            scrollable: true
+            scrollbar_mode: AUTO
+            scroll_dir: VER
+            scroll_elastic: false
+            text_font: font_m
+            layout:
+              type: flex
+              flex_flow: ROW_WRAP
+              flex_align_main: START
+              pad_row: 20
+              pad_column: 30
+            # Tiles are added at runtime by recipe_build_list.
+            widgets: []
+        - label:
+            id: recipe_status
+            align: CENTER
+            text: ""
+            text_font: font_m
+            styles: style_muted
+            hidden: true
+        # Never shown; lets the tile builder look up the icon font.
+        - label:
+            id: recipe_icon_font_ref
+            text: ""
+            text_font: font_recipe_icons
+            hidden: true
+
+    # --- Document, two pages at a time ---------------------------------------
+    - id: recipe_reader_page
+      bg_color: 0x000000
+      scrollable: false
+      widgets:
+        - button:
+            styles: style_icon_button
+            x: 24
+            y: 24
+            width: 72
+            height: 72
+            radius: 36
+            on_click:
+              - lvgl.page.show:
+                  id: recipe_browse_page
+                  animation: NONE
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F004D"
+                  text_font: font_recipe_icons
+        - label:
+            id: recipe_reader_title
+            x: 116
+            y: 38
+            width: 920
+            long_mode: dot
+            text: ""
+            text_font: font_m
+            styles: style_text
+        # Show/hide ingredients; filled background while the panel is shown.
+        - button:
+            id: recipe_ingredients_toggle
+            styles: style_icon_button
+            align: TOP_RIGHT
+            x: -112
+            y: 24
+            width: 72
+            height: 72
+            radius: 36
+            bg_color: 0x2A2D34
+            on_click:
+              - script.execute: recipe_toggle_ingredients
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F0279"
+                  text_font: font_recipe_icons
+        - button:
+            styles: style_icon_button
+            align: TOP_RIGHT
+            x: -24
+            y: 24
+            width: 72
+            height: 72
+            radius: 36
+            on_click:
+              - lvgl.page.show:
+                  id: home_page
+                  animation: NONE
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F0156"
+                  text_font: font_recipe_icons
+
+        # Ingredients panel (scrolls if the list is long). Positions of the
+        # panel and text columns are set by recipe_layout.
+        - obj:
+            id: recipe_ingredients_panel
+            styles: style_card
+            x: 40
+            y: 120
+            width: 380
+            height: 580
+            pad_all: 20
+            scrollable: true
+            scrollbar_mode: AUTO
+            scroll_dir: VER
+            scroll_elastic: false
+            layout:
+              type: flex
+              flex_flow: COLUMN
+              pad_row: 12
+            widgets:
+              - label:
+                  text: "Ingredienser"
+                  text_font: font_s
+                  styles: style_muted
+              - label:
+                  id: recipe_ingredients_label
+                  width: 100%
+                  long_mode: wrap
+                  text: ""
+                  text_font: font_s
+                  text_line_space: 6
+                  styles: style_text
+
+        # Text columns; tap the left one for previous, right one for next.
+        - label:
+            id: recipe_page_left
+            styles: style_recipe_column
+            x: 60
+            y: 120
+            width: 540
+            height: 580
+            long_mode: wrap
+            text: ""
+            clickable: true
+            on_click:
+              - script.execute: recipe_prev
+        - obj:
+            id: recipe_page_divider
+            x: 639
+            y: 120
+            width: 2
+            height: 580
+            bg_color: 0x2A2D34
+            bg_opa: COVER
+            border_width: 0
+            radius: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+        - label:
+            id: recipe_page_right
+            styles: style_recipe_column
+            x: 680
+            y: 120
+            width: 540
+            height: 580
+            long_mode: wrap
+            text: ""
+            clickable: true
+            on_click:
+              - script.execute: recipe_next
+
+        # Footer: previous / page indicator / next.
+        - button:
+            id: recipe_prev_button
+            styles: style_icon_button
+            align: BOTTOM_MID
+            x: -200
+            y: -16
+            width: 72
+            height: 72
+            radius: 36
+            text_opa: COVER
+            disabled:
+              text_opa: 30%
+            on_click:
+              - script.execute: recipe_prev
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F0141"
+                  text_font: font_recipe_icons
+        - label:
+            id: recipe_page_indicator
+            align: BOTTOM_MID
+            y: -36
+            text: ""
+            text_font: font_s
+            styles: style_muted
+        - button:
+            id: recipe_next_button
+            styles: style_icon_button
+            align: BOTTOM_MID
+            x: 200
+            y: -16
+            width: 72
+            height: 72
+            radius: 36
+            text_opa: COVER
+            disabled:
+              text_opa: 30%
+            on_click:
+              - script.execute: recipe_next
+            widgets:
+              - label:
+                  align: CENTER
+                  text: "\U000F0142"
+                  text_font: font_recipe_icons

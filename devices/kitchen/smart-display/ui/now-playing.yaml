@@ -3,9 +3,9 @@
 # now-playing-page.yaml (full screen); this file holds the Sendspin client and
 # pushes its data into both.
 #
-# The display has the metadata, artwork and controller roles (no audio). In
-# Music Assistant, add/group it with the player whose playback it should
-# mirror and control.
+# The display has the metadata, artwork, controller and player roles: it plays
+# the audio on its own speaker. In Music Assistant it shows up as a speaker;
+# group it with other players to mirror and control their playback.
 
 sendspin:
   id: sendspin_hub
@@ -19,6 +19,22 @@ media_player:
     internal: true
     on_state:
       - script.execute: np_refresh_play_icon
+
+  # Player role: plays the Sendspin audio stream on the board speaker
+  # (audio.yaml in the device package), so the display shows up as a
+  # speaker in Music Assistant. Volume/mute are controlled from there.
+  - platform: speaker_source
+    id: np_speaker_player
+    internal: true
+    media_pipeline:
+      speaker: board_speaker
+      sources: [np_audio_source]
+      num_channels: 2
+
+media_source:
+  - platform: sendspin
+    id: np_audio_source
+    task_stack_in_psram: true
 
 font:
   - file: ${mdi_font_url}
