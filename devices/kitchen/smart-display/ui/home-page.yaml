@@ -1,4 +1,4 @@
-# Home page: background photo with the "Barnehage i dag" card on top.
+# Home page: background photo with clock, now-playing and kindergarten cards.
 
 image:
   # background.jpg is 6000x4000 (3:2). Resizing keeps the aspect ratio, so it
@@ -222,47 +222,65 @@ lvgl:
                               text: "\U000F04AD"
                               text_font: font_np_controls
 
-        # --- Right: Barnehage i dag -------------------------------------------
+        # --- Upper right: kindergarten drop-off (see kindergarten.yaml) -------
+        # Icon | state + details | "I DAG"/"I MORGEN" pill.
         - obj:
             id: kindergarten_card
             styles: style_card
             # Semi-transparent so the background shows through.
             bg_opa: 75%
-            x: 440
+            align: TOP_RIGHT
+            x: -30
             y: 30
-            width: 810
-            height: 740
-            pad_all: 28
+            width: 480
+            height: SIZE_CONTENT
+            pad_all: 24
             scrollable: false
             widgets:
               - label:
-                  align: TOP_LEFT
-                  text: "Barnehage i dag"
-                  text_font: font_m
+                  id: kindergarten_icon
+                  align: LEFT_MID
+                  text: "\U000F0ED7"
+                  text_font: font_kindergarten_icons
                   styles: style_muted
-              - obj:
-                  styles: style_transparent
-                  y: 56
-                  width: 100%
-                  height: 628
-                  scrollable: true
-                  scrollbar_mode: AUTO
-                  widgets:
-                    - label:
-                        id: kindergarten_text
-                        width: 100%
-                        long_mode: wrap
-                        text: ""
-                        text_font: font_s
-                        text_line_space: 6
-                        styles: style_text
+              - label:
+                  id: kindergarten_heading
+                  x: 64
+                  y: 0
+                  width: 230
+                  long_mode: dot
+                  text: "--"
+                  text_font: font_m
+                  styles: style_text
+              - label:
+                  id: kindergarten_details
+                  x: 64
+                  y: 44
+                  width: 368
+                  long_mode: wrap
+                  text: ""
+                  text_font: font_s
+                  styles: style_muted
+              - label:
+                  id: kindergarten_day
+                  align: TOP_RIGHT
+                  text: "I DAG"
+                  text_font: font_s
+                  text_color: 0xFFFFFF
+                  bg_color: 0x2E7D32
+                  bg_opa: COVER
+                  radius: 20
+                  pad_top: 4
+                  pad_bottom: 4
+                  pad_left: 14
+                  pad_right: 14
 
         # --- Baby camera button (above the recipe button) ---------------------
         - button:
             styles: style_icon_button
             align: BOTTOM_RIGHT
-            x: -50
-            y: -158
+            x: -30
+            y: -138
             width: 88
             height: 88
             radius: 44
@@ -280,8 +298,8 @@ lvgl:
         - button:
             styles: style_icon_button
             align: BOTTOM_RIGHT
-            x: -50
-            y: -50
+            x: -30
+            y: -30
             width: 88
             height: 88
             radius: 44

@@ -7,7 +7,7 @@ substitutions:
 
 # UI (landscape 1280x800):
 #   ui/theme.yaml        fonts, colours and shared styles
-#   ui/home-page.yaml    home page layout (clock card + "Barnehage i dag" card)
+#   ui/home-page.yaml    home page layout (clock, now-playing and kindergarten cards)
 #   ui/clock-weather.yaml clock/date/weather data for the upper-left card
 #   ui/kindergarten.yaml Home Assistant sensor feeding the card
 #   ui/now-playing.yaml  Sendspin client feeding the "now playing" card/page

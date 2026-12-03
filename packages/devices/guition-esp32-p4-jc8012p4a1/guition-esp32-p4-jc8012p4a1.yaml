@@ -17,6 +17,14 @@ esp32:
     type: esp-idf
     sdkconfig_options:
       CONFIG_LV_DRAW_SW_SUPPORT_RGB565: "y"
+      # Let malloc() fall back to PSRAM when internal RAM runs out (ESPHome
+      # defaults to caps-only, where malloc() is internal-only). esp-hosted
+      # copies every received Wi-Fi packet with malloc() and aborts if that
+      # fails, which happens under streaming load (camera, audio). Small
+      # allocations still prefer internal RAM, and 32 KB stays reserved for
+      # DMA/internal-only users.
+      CONFIG_SPIRAM_USE_CAPS_ALLOC: "n"
+      CONFIG_SPIRAM_USE_MALLOC: "y"
     advanced:
       enable_idf_experimental_features: true
 
