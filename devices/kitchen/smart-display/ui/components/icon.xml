@@ -1,0 +1,13 @@
+<component>
+	<api>
+		<prop name="src" type="image" default="icon_home" help="Icon image"/>
+	</api>
+	<previews>
+		<preview name="default" width="60" height="60" style_pad_all="16"/>
+	</previews>
+	<!-- Theme-aware monochrome icon -->
+	<view extends="lv_image" src="{src}">
+		<style name="style_icon_light"/>
+		<style name="style_icon_dark" enabled="{subject_theme_dark == 1}"/>
+	</view>
+</component>

@@ -1,0 +1,32 @@
+# Clock and date for the UI, as text sensors bound to subject_time and
+# subject_date in smart-display.yaml. Uses homeassistant_time from base.yaml.
+
+text_sensor:
+  - platform: template
+    id: ui_time
+    internal: true
+    update_interval: 1s
+    lambda: |-
+      auto now = id(homeassistant_time).now();
+      if (!now.is_valid())
+        return {};
+      return now.strftime("%H:%M");
+
+  # Norwegian date, e.g. "onsdag 3. desember". strftime only knows the C
+  # locale, so the names come from lookup tables.
+  - platform: template
+    id: ui_date
+    internal: true
+    update_interval: 10s
+    lambda: |-
+      auto now = id(homeassistant_time).now();
+      if (!now.is_valid())
+        return {};
+      static const char *const days[] = {"søndag", "mandag", "tirsdag", "onsdag",
+                                         "torsdag", "fredag", "lørdag"};
+      static const char *const months[] = {"januar", "februar", "mars", "april", "mai", "juni", "juli",
+                                           "august", "september", "oktober", "november", "desember"};
+      char buf[48];
+      snprintf(buf, sizeof(buf), "%s %u. %s", days[now.day_of_week - 1], (unsigned) now.day_of_month,
+               months[now.month - 1]);
+      return std::string(buf);

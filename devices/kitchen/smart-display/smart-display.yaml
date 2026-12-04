@@ -5,29 +5,19 @@ substitutions:
   # 90 gives landscape (1280x800).
   display_rotation: "90"
 
-# UI (landscape 1280x800):
-#   ui/theme.yaml        fonts, colours and shared styles
-#   ui/home-page.yaml    home page layout (clock, now-playing and kindergarten cards)
-#   ui/clock-weather.yaml clock/date/weather data for the upper-left card
-#   ui/kindergarten.yaml Home Assistant sensor feeding the card
-#   ui/now-playing.yaml  Sendspin client feeding the "now playing" card/page
-#   ui/now-playing-page.yaml full-screen player (tap the artwork)
-#   ui/weather-page.yaml full-screen clock/weather (tap the clock card)
-#   ui/recipes.yaml      full-screen recipe browser/reader (chef-hat button)
-#   ui/baby-camera.yaml  full-screen baby camera (baby-face button)
+# The UI is an LVGL Pro project in ui/ (edit it in LVGL Editor)
+# The lvgl_pro_ui component below compiles the export, shows it
+# on ESPHome's LVGL instance, and connects its subjects to the data in data/:
+#   data/clock.yaml    time and date
+#   data/weather.yaml  Home Assistant weather
+#   data/media.yaml    Sendspin player: track, artwork and playback
 packages:
   base: !include ../../../packages/base.yaml
   device: !include ../../../packages/devices/guition-esp32-p4-jc8012p4a1/guition-esp32-p4-jc8012p4a1.yaml
   device_audio: !include ../../../packages/devices/guition-esp32-p4-jc8012p4a1/audio.yaml
-  theme: !include ui/theme.yaml
-  home_page: !include ui/home-page.yaml
-  clock_weather: !include ui/clock-weather.yaml
-  kindergarten: !include ui/kindergarten.yaml
-  now_playing: !include ui/now-playing.yaml
-  now_playing_page: !include ui/now-playing-page.yaml
-  weather_page: !include ui/weather-page.yaml
-  recipes: !include ui/recipes.yaml
-  baby_camera: !include ui/baby-camera.yaml
+  clock: !include data/clock.yaml
+  weather: !include data/weather.yaml
+  media: !include data/media.yaml
 
 lvgl:
   id: main_lvgl
@@ -42,14 +32,67 @@ lvgl:
   byte_order: little_endian
   rotation: ${display_rotation}
   bg_color: 0x000000
+  # The screens come from the LVGL Pro project. An empty list stops ESPHome
+  # from adding its default "hello world" page.
+  widgets: []
 
-# Touch: the device package uses ESPHome's native gsl3670 driver, which loads
-# Seeed reTerminal firmware and reported no touches on this panel. Replace it
-# (same id, so lvgl is unchanged) with the gsl3680 driver from
-# jtenniswood/esphome-media-player, which this board's hardware config is
-# based on. It loads the panel's own firmware and applies the vendor
-# point-id processing.
+lvgl_pro_ui:
+  path: ui
+  screen: home
+  subjects:
+    # ESPHome -> UI
+    - subject: subject_time
+      text_sensor: ui_time
+    - subject: subject_date
+      text_sensor: ui_date
+    - subject: subject_temp
+      sensor: ha_weather_temperature
+    - subject: subject_temp_high
+      sensor: ha_weather_high
+    - subject: subject_temp_low
+      sensor: ha_weather_low
+    - subject: subject_weather
+      text_sensor: ha_weather_condition
+    - subject: subject_track
+      text_sensor: np_title
+    - subject: subject_artist
+      text_sensor: np_artist
+    # UI -> ESPHome: the play/pause button. data/media.yaml sets it from the
+    # player state; on_value only runs for taps on the screen.
+    - subject: subject_playing
+      on_value:
+        - if:
+            condition:
+              lambda: return x != 0;
+            then:
+              - media_player.play: np_player
+            else:
+              - media_player.pause: np_player
+  events:
+    - callback: media_previous_cb
+      then:
+        - media_player.previous: np_player
+    - callback: media_next_cb
+      then:
+        - media_player.next: np_player
+    - callback: app_baby_cam_open_cb
+      then:
+        - logger.log: "Baby cam: not implemented yet"
+    - callback: app_recipes_open_cb
+      then:
+        - logger.log: "Recipes: not implemented yet"
+
 external_components:
+  - source:
+      type: local
+      path: ../../../components
+    components: [lvgl_pro_ui]
+  # Touch: the device package uses ESPHome's native gsl3670 driver, which loads
+  # Seeed reTerminal firmware and reported no touches on this panel. Replace it
+  # (same id, so lvgl is unchanged) with the gsl3680 driver from
+  # jtenniswood/esphome-media-player, which this board's hardware config is
+  # based on. It loads the panel's own firmware and applies the vendor
+  # point-id processing.
   - source:
       type: git
       url: https://github.com/jtenniswood/esphome-media-player

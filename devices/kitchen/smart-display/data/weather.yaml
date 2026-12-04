@@ -1,0 +1,71 @@
+# Weather from Home Assistant for the "now" card, bound to subject_temp,
+# subject_weather, subject_temp_high and subject_temp_low in smart-display.yaml.
+#
+# Today's high and low come from a Home Assistant template sensor, since HA
+# only exposes forecasts through the weather.get_forecasts action. Add this to
+# the HA configuration (configuration.yaml or a package):
+#
+#   template:
+#     - trigger:
+#         - trigger: time_pattern
+#           minutes: "/30"
+#         - trigger: homeassistant
+#           event: start
+#       action:
+#         - action: weather.get_forecasts
+#           target:
+#             entity_id: weather.met
+#           data:
+#             type: daily
+#           response_variable: fc
+#       sensor:
+#         - name: Kitchen display daily forecast
+#           unique_id: kitchen_display_daily_forecast
+#           state: "{{ now().isoformat() }}"
+#           attributes:
+#             high: "{{ fc['weather.met'].forecast[0].temperature }}"
+#             low: "{{ fc['weather.met'].forecast[0].templow }}"
+
+substitutions:
+  weather_entity: weather.met
+  daily_forecast_entity: sensor.kitchen_display_daily_forecast
+
+sensor:
+  - platform: homeassistant
+    id: ha_weather_temperature
+    entity_id: ${weather_entity}
+    attribute: temperature
+    internal: true
+  - platform: homeassistant
+    id: ha_weather_high
+    entity_id: ${daily_forecast_entity}
+    attribute: high
+    internal: true
+  - platform: homeassistant
+    id: ha_weather_low
+    entity_id: ${daily_forecast_entity}
+    attribute: low
+    internal: true
+
+text_sensor:
+  - platform: homeassistant
+    id: ha_weather_condition
+    entity_id: ${weather_entity}
+    internal: true
+    filters:
+      - map:
+          - clear-night -> Klart
+          - cloudy -> Skyet
+          - exceptional -> Ekstremvær
+          - fog -> Tåke
+          - hail -> Hagl
+          - lightning -> Torden
+          - lightning-rainy -> Torden og regn
+          - partlycloudy -> Delvis skyet
+          - pouring -> Kraftig regn
+          - rainy -> Regn
+          - snowy -> Snø
+          - snowy-rainy -> Sludd
+          - sunny -> Sol
+          - windy -> Vind
+          - windy-variant -> Vind og skyer

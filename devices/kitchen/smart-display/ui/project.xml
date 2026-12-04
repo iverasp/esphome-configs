@@ -1,0 +1,7 @@
+<project theme="simple" lvgl_version="9.6.0">
+	<targets>
+		<target name="target1">
+			<display width="1280" height="800" />
+		</target>
+	</targets>
+</project>

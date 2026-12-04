@@ -1,0 +1,13 @@
+preview-build
+preview-bin
+build
+*_gen.c
+*_gen.h
+fonts/*.c
+images/*.c
+tests/*.png
+.cache.json
+.lvgl/
+*.wasm
+*.js.map
+

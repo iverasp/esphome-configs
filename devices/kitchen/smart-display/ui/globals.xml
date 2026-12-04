@@ -1,0 +1,158 @@
+<globals>
+	<!-- Scandinavian design system: warm off-white linen, birch, sage and
+	     terracotta accents, soft rounded cards, generous whitespace.
+	     Dark mode swaps to warm charcoal via subject_theme_dark. -->
+	<api>
+	</api>
+
+	<consts>
+		<!-- Spacing -->
+		<int name="space_xs" value="4" help="Smallest spacing unit"/>
+		<int name="space_sm" value="8" help="Small spacing unit"/>
+		<int name="space_md" value="16" help="Default spacing unit"/>
+		<int name="space_lg" value="24" help="Large spacing unit"/>
+		<int name="space_xl" value="32" help="Extra-large spacing unit"/>
+
+		<!-- Shape -->
+		<int name="radius_card" value="28" help="Card corner radius"/>
+		<int name="radius_tile" value="20" help="Small tile corner radius"/>
+		<int name="radius_pill" value="1000" help="Fully rounded"/>
+
+		<!-- Light palette (linen / birch) -->
+		<color name="color_light_bg" value="0xF4F1EC" help="Linen screen background"/>
+		<color name="color_light_panel" value="0xFFFFFF" help="Card surface"/>
+		<color name="color_light_subtle" value="0xEAE5DD" help="Birch, for tiles and tracks"/>
+		<color name="color_light_text" value="0x2E2C29" help="Charcoal primary text"/>
+
+		<!-- Dark palette (warm charcoal) -->
+		<color name="color_dark_bg" value="0x1C1B19" help="Dark screen background"/>
+		<color name="color_dark_panel" value="0x282623" help="Dark card surface"/>
+		<color name="color_dark_subtle" value="0x36332F" help="Dark tiles and tracks"/>
+		<color name="color_dark_text" value="0xEFEBE4" help="Dark primary text"/>
+
+		<!-- Accents, shared by both themes -->
+		<color name="color_accent" value="0x7D8F72" help="Sage green, primary accent"/>
+		<color name="color_accent_text" value="0xFFFFFF" help="Text on the accent"/>
+		<color name="color_warm" value="0xC98463" help="Terracotta, secondary accent"/>
+		<color name="color_cool" value="0x8FA3B1" help="Dusty fjord blue"/>
+		<color name="color_shadow" value="0x5A4E3C" help="Warm shadow tint"/>
+	</consts>
+
+	<fonts>
+		<bin name="font_small" size="16" src_path="fonts/Montserrat-Medium.ttf" bpp="4" range="0x20-0x7F" symbols="°·–æøåÆØÅ" as_file="false"/>
+		<bin name="font_body" size="20" src_path="fonts/Montserrat-Regular.ttf" bpp="4" range="0x20-0x7F" symbols="°·–æøåÆØÅ" as_file="false"/>
+		<bin name="font_h4" size="22" src_path="fonts/Montserrat-SemiBold.ttf" bpp="4" range="0x20-0x7F" symbols="°·–æøåÆØÅ" as_file="false"/>
+		<bin name="font_h3" size="28" src_path="fonts/Montserrat-SemiBold.ttf" bpp="4" range="0x20-0x7F" symbols="°·–æøåÆØÅ" as_file="false"/>
+		<bin name="font_h1" size="56" src_path="fonts/Montserrat-Medium.ttf" bpp="4" range="0x20-0x7F" symbols="°" as_file="false"/>
+		<bin name="font_display" size="112" src_path="fonts/Montserrat-Regular.ttf" bpp="4" range="0x30-0x3A" as_file="false"/>
+	</fonts>
+
+	<subjects>
+		<int name="subject_theme_dark" value="1" min_value="0" max_value="1" help="0 = light, 1 = dark"/>
+
+		<string name="subject_time" value="07:42" help="Current time, HH:MM"/>
+		<string name="subject_date" value="Wednesday, 2 December" help="Current date"/>
+
+		<int name="subject_temp" value="4" min_value="-50" max_value="50" help="Outdoor temperature, °C"/>
+		<string name="subject_weather" value="Light snow" help="Weather condition"/>
+		<int name="subject_temp_high" value="6" min_value="-50" max_value="50" help="Today's high"/>
+		<int name="subject_temp_low" value="-1" min_value="-50" max_value="50" help="Today's low"/>
+
+		<!-- Up to three kitchen timers. A timer is shown only while _active is 1,
+		     and the whole timer card hides when none are active. -->
+		<int name="subject_timer1_active" value="1" min_value="0" max_value="1"/>
+		<string name="subject_timer1_name" value="Buns"/>
+		<int name="subject_timer1_min" value="12" min_value="0" max_value="999" help="Minutes left"/>
+		<int name="subject_timer1_progress" value="65" min_value="0" max_value="100" help="% elapsed"/>
+		<int name="subject_timer2_active" value="1" min_value="0" max_value="1"/>
+		<string name="subject_timer2_name" value="Potatoes"/>
+		<int name="subject_timer2_min" value="4" min_value="0" max_value="999"/>
+		<int name="subject_timer2_progress" value="80" min_value="0" max_value="100"/>
+		<int name="subject_timer3_active" value="0" min_value="0" max_value="1"/>
+		<string name="subject_timer3_name" value="Eggs"/>
+		<int name="subject_timer3_min" value="7" min_value="0" max_value="999"/>
+		<int name="subject_timer3_progress" value="10" min_value="0" max_value="100"/>
+
+
+		<int name="subject_playing" value="0" min_value="0" max_value="1" help="1 when media is playing"/>
+		<int name="subject_volume" value="40" min_value="0" max_value="100"/>
+		<string name="subject_track" value="Morning Light"/>
+		<string name="subject_artist" value="Nordic Radio"/>
+
+		<!-- Voice assistant overlay (components/voice_overlay.xml) -->
+		<int name="subject_voice_state" value="0" min_value="0" max_value="4" help="0 idle, 1 listening, 2 thinking, 3 responding, 4 error"/>
+		<string name="subject_voice_heard" value="" help="What the assistant heard"/>
+		<string name="subject_voice_reply" value="" help="The assistant's reply, or the error message"/>
+	</subjects>
+
+	<images>
+		<convert src="images/icons/svg/sun.svg" dest="images/icons/sun.png" width="28" color_format="argb8888"/>
+		<data name="icon_sun" src_path="images/icons/sun.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/home.svg" dest="images/icons/home.png" width="28" color_format="argb8888"/>
+		<data name="icon_home" src_path="images/icons/home.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/settings.svg" dest="images/icons/settings.png" width="28" color_format="argb8888"/>
+		<data name="icon_settings" src_path="images/icons/settings.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/wifi.svg" dest="images/icons/wifi.png" width="28" color_format="argb8888"/>
+		<data name="icon_wifi" src_path="images/icons/wifi.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/bell.svg" dest="images/icons/bell.png" width="28" color_format="argb8888"/>
+		<data name="icon_bell" src_path="images/icons/bell.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/play.svg" dest="images/icons/play.png" width="28" color_format="argb8888"/>
+		<data name="icon_play" src_path="images/icons/play.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/pause.svg" dest="images/icons/pause.png" width="28" color_format="argb8888"/>
+		<data name="icon_pause" src_path="images/icons/pause.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/volume.svg" dest="images/icons/volume.png" width="28" color_format="argb8888"/>
+		<data name="icon_volume" src_path="images/icons/volume.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/clock.svg" dest="images/icons/clock.png" width="28" color_format="argb8888"/>
+		<data name="icon_clock" src_path="images/icons/clock.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/calendar.svg" dest="images/icons/calendar.png" width="28" color_format="argb8888"/>
+		<data name="icon_calendar" src_path="images/icons/calendar.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/check.svg" dest="images/icons/check.png" width="28" color_format="argb8888"/>
+		<data name="icon_check" src_path="images/icons/check.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/plus.svg" dest="images/icons/plus.png" width="28" color_format="argb8888"/>
+		<data name="icon_plus" src_path="images/icons/plus.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/moon.svg" dest="images/icons/moon.png" width="28" color_format="argb8888"/>
+		<data name="icon_moon" src_path="images/icons/moon.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/lock.svg" dest="images/icons/lock.png" width="28" color_format="argb8888"/>
+		<data name="icon_lock" src_path="images/icons/lock.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/power.svg" dest="images/icons/power.png" width="28" color_format="argb8888"/>
+		<data name="icon_power" src_path="images/icons/power.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/skip_back.svg" dest="images/icons/skip_back.png" width="28" color_format="argb8888"/>
+		<data name="icon_skip_back" src_path="images/icons/skip_back.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/skip_forward.svg" dest="images/icons/skip_forward.png" width="28" color_format="argb8888"/>
+		<data name="icon_skip_forward" src_path="images/icons/skip_forward.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/camera.svg" dest="images/icons/camera_lg.png" width="40" color_format="argb8888"/>
+		<data name="icon_camera_lg" src_path="images/icons/camera_lg.png" color_format="argb8888"/>
+		<convert src="images/icons/svg/book_open.svg" dest="images/icons/book_open_lg.png" width="40" color_format="argb8888"/>
+		<data name="icon_book_open_lg" src_path="images/icons/book_open_lg.png" color_format="argb8888"/>
+		<!-- Shown until the app sets the real cover with lv_image_set_src() on "artwork" -->
+		<data name="artwork_placeholder" src_path="images/artwork_placeholder.png" color_format="rgb565"/>
+		<!-- Pre-dithered bottom fade for media_card, see images/make_scrim.py -->
+		<data name="scrim" src_path="images/scrim.png" color_format="a8"/>
+	</images>
+
+	<styles>
+		<!-- Screens: text color + font inherit down the whole tree -->
+		<style name="style_screen_light" bg_color="{color_light_bg}" bg_opa="100%" text_color="{color_light_text}" text_font="font_body"/>
+		<style name="style_screen_dark" bg_color="{color_dark_bg}" bg_opa="100%" text_color="{color_dark_text}" text_font="font_body"/>
+
+		<!-- Cards: soft, borderless, with a faint warm shadow -->
+		<style name="style_card_light" bg_color="{color_light_panel}" bg_opa="100%" radius="{radius_card}" pad_all="{space_lg}"
+			shadow_color="{color_shadow}" shadow_opa="8%" shadow_width="40" shadow_offset_y="8"/>
+		<style name="style_card_dark" bg_color="{color_dark_panel}" shadow_opa="0"/>
+
+		<!-- Tiles / subtle surfaces -->
+		<style name="style_subtle_light" bg_color="{color_light_subtle}" bg_opa="100%"/>
+		<style name="style_subtle_dark" bg_color="{color_dark_subtle}"/>
+
+		<!-- Text -->
+		<style name="style_text_muted" text_opa="55%"/>
+		<style name="style_text_caption" text_font="font_small" text_opa="55%" text_letter_space="1"/>
+
+		<!-- Icons are recolored to the inherited text color of the theme -->
+		<style name="style_icon_light" image_recolor="{color_light_text}" image_recolor_opa="100%"/>
+		<style name="style_icon_dark" image_recolor="{color_dark_text}"/>
+		<style name="style_icon_on_accent" image_recolor="{color_accent_text}" image_recolor_opa="100%"/>
+
+		<style name="style_scrollbar" width="4" radius="4" bg_color="{color_accent}" bg_opa="40%"/>
+	</styles>
+</globals>

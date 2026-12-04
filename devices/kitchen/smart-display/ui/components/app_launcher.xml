@@ -1,0 +1,27 @@
+<component>
+	<api>
+		<prop name="label" type="string" default="App" help="App name under the icon"/>
+		<prop name="src" type="image" default="icon_camera_lg" help="40 px app icon"/>
+		<prop name="color" type="color" default="{color_accent}" help="Icon background color"/>
+	</api>
+
+	<previews>
+		<preview name="default" width="240" height="220" style_bg_color="0xF4F1EC" style_pad_all="24"/>
+	</previews>
+
+	<styles>
+		<style name="style_launcher_pressed" transform_width="-4" transform_height="-4"/>
+	</styles>
+
+	<!-- Tappable app tile. Add an <event_cb> or <screen_load_event> on the instance to open the app. -->
+	<view extends="card" clickable="true" style_flex_main_place="center" style_flex_cross_place="center" style_flex_track_place="center" style_pad_row="{space_md}">
+		<style name="style_launcher_pressed" selector="pressed"/>
+		<lv_obj width="88" height="88" style_radius="{radius_tile}" style_bg_color="{color}" style_bg_opa="100%"
+			style_border_width="0" style_shadow_width="0" scrollable="false" clickable="false">
+			<lv_image src="{src}" align="center">
+				<style name="style_icon_on_accent"/>
+			</lv_image>
+		</lv_obj>
+		<lv_label text="{label}" style_text_font="font_h4"/>
+	</view>
+</component>

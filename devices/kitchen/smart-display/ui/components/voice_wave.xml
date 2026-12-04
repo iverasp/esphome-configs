@@ -1,0 +1,66 @@
+<component>
+	<!-- Decorative "voice" waveform: a few overlapping sine curves, each
+	     breathing up and down out of phase with the others. Purely visual,
+	     not driven by real audio levels. -->
+
+	<consts>
+		<color name="wave_blue" value="0x3B5BFF"/>
+		<color name="wave_violet" value="0x6A5CFF"/>
+		<color name="wave_cyan" value="0x3FD8F0"/>
+		<color name="wave_sky" value="0x7FB2FF"/>
+		<color name="wave_white" value="0xE8F0FF"/>
+		<int name="wave_period" value="900"/>
+	</consts>
+
+	<styles>
+		<style name="style_wave_line" line_width="3" line_rounded="true" line_opa="90%"
+			transform_pivot_y="140" bg_opa="0" border_width="0" pad_all="0"/>
+	</styles>
+
+	<animations>
+		<timeline name="timeline_wave" repeat_count="infinite">
+			<animation prop="transform_scale_y" target="wave1" start="256" end="70" duration="{wave_period}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave1" start="70" end="256" duration="{wave_period}" delay="{wave_period}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave2" start="90" end="256" duration="{wave_period}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave2" start="256" end="90" duration="{wave_period}" delay="{wave_period}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave3" start="180" end="40" duration="{wave_period / 2}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave3" start="40" end="300" duration="{wave_period}" delay="{wave_period / 2}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave3" start="300" end="180" duration="{wave_period / 2}" delay="{wave_period * 3 / 2}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave4" start="256" end="320" duration="{wave_period}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave4" start="320" end="256" duration="{wave_period}" delay="{wave_period}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave5" start="60" end="360" duration="{wave_period / 2}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave5" start="360" end="120" duration="{wave_period / 2}" delay="{wave_period / 2}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave5" start="120" end="300" duration="{wave_period / 2}" delay="{wave_period}" easing="ease_in_out"/>
+			<animation prop="transform_scale_y" target="wave5" start="300" end="60" duration="{wave_period / 2}" delay="{wave_period * 3 / 2}" easing="ease_in_out"/>
+		</timeline>
+	</animations>
+
+	<previews>
+		<preview name="dark" width="1040" height="360" style_bg_color="0x060B24" style_pad_all="40"/>
+	</previews>
+
+	<view width="960" height="280" scrollable="false" style_bg_opa="0" style_border_width="0" style_pad_all="0">
+		<play_timeline_event trigger="{true}" target="self" timeline="timeline_wave"/>
+
+		<lv_line name="wave4" width="960" height="280" style_line_color="{wave_violet}"
+			points="(0 140) (12 142) (24 144) (36 146) (48 148) (60 150) (72 152) (84 155) (96 157) (108 159) (120 160) (132 161) (144 162) (156 162) (168 161) (180 159) (192 157) (204 154) (216 149) (228 144) (240 139) (252 133) (264 126) (276 120) (288 113) (300 107) (312 101) (324 96) (336 92) (348 89) (360 87) (372 87) (384 88) (396 90) (408 95) (420 100) (432 107) (444 115) (456 123) (468 132) (480 142) (492 151) (504 160) (516 168) (528 176) (540 182) (552 187) (564 191) (576 193) (588 194) (600 193) (612 191) (624 187) (636 183) (648 177) (660 171) (672 165) (684 158) (696 151) (708 145) (720 139) (732 133) (744 129) (756 125) (768 122) (780 119) (792 118) (804 117) (816 118) (828 118) (840 120) (852 121) (864 124) (876 126) (888 128) (900 131) (912 133) (924 135) (936 137) (948 139) (960 140)">
+			<style name="style_wave_line"/>
+		</lv_line>
+		<lv_line name="wave2" width="960" height="280" style_line_color="{wave_blue}"
+			points="(0 134) (12 134) (24 133) (36 134) (48 134) (60 136) (72 138) (84 141) (96 145) (108 149) (120 153) (132 158) (144 162) (156 165) (168 167) (180 168) (192 167) (204 163) (216 158) (228 150) (240 140) (252 129) (264 117) (276 105) (288 93) (300 84) (312 77) (324 73) (336 73) (348 78) (360 87) (372 99) (384 115) (396 134) (408 153) (420 173) (432 191) (444 207) (456 220) (468 227) (480 230) (492 227) (504 220) (516 207) (528 191) (540 173) (552 153) (564 134) (576 115) (588 99) (600 87) (612 78) (624 73) (636 73) (648 77) (660 84) (672 93) (684 105) (696 117) (708 129) (720 140) (732 150) (744 158) (756 163) (768 167) (780 168) (792 167) (804 165) (816 162) (828 158) (840 153) (852 149) (864 145) (876 141) (888 138) (900 136) (912 134) (924 134) (936 133) (948 134) (960 134)">
+			<style name="style_wave_line"/>
+		</lv_line>
+		<lv_line name="wave5" width="960" height="280" style_line_color="{wave_sky}"
+			points="(0 140) (12 140) (24 140) (36 140) (48 140) (60 140) (72 140) (84 140) (96 140) (108 141) (120 141) (132 141) (144 142) (156 141) (168 140) (180 139) (192 138) (204 136) (216 134) (228 133) (240 133) (252 135) (264 138) (276 143) (288 149) (300 154) (312 158) (324 160) (336 158) (348 153) (360 144) (372 133) (384 122) (396 112) (408 106) (420 105) (432 110) (444 120) (456 134) (468 149) (480 164) (492 174) (504 179) (516 178) (528 170) (540 159) (552 145) (564 132) (576 122) (588 115) (600 113) (612 116) (624 122) (636 129) (648 137) (660 144) (672 149) (684 151) (696 151) (708 149) (720 147) (732 144) (744 141) (756 139) (768 138) (780 137) (792 137) (804 138) (816 138) (828 139) (840 140) (852 140) (864 140) (876 140) (888 140) (900 140) (912 140) (924 140) (936 140) (948 140) (960 140)">
+			<style name="style_wave_line"/>
+		</lv_line>
+		<lv_line name="wave3" width="960" height="280" style_line_color="{wave_cyan}"
+			points="(0 139) (12 139) (24 140) (36 140) (48 141) (60 141) (72 142) (84 143) (96 144) (108 145) (120 145) (132 144) (144 143) (156 140) (168 137) (180 133) (192 128) (204 124) (216 121) (228 120) (240 120) (252 124) (264 130) (276 139) (288 150) (300 161) (312 173) (324 182) (336 187) (348 188) (360 184) (372 174) (384 160) (396 142) (408 122) (420 103) (432 87) (444 76) (456 71) (468 73) (480 82) (492 97) (504 117) (516 138) (528 159) (540 177) (552 190) (564 198) (576 199) (588 194) (600 184) (612 171) (624 156) (636 141) (648 128) (660 119) (672 112) (684 110) (696 111) (708 115) (720 120) (732 127) (744 134) (756 140) (768 144) (780 147) (792 149) (804 149) (816 148) (828 147) (840 145) (852 143) (864 141) (876 140) (888 139) (900 139) (912 138) (924 138) (936 139) (948 139) (960 139)">
+			<style name="style_wave_line"/>
+		</lv_line>
+		<lv_line name="wave1" width="960" height="280" style_line_color="{wave_white}"
+			points="(0 147) (12 148) (24 148) (36 148) (48 147) (60 145) (72 142) (84 139) (96 134) (108 129) (120 124) (132 118) (144 113) (156 109) (168 106) (180 106) (192 107) (204 111) (216 118) (228 128) (240 140) (252 154) (264 168) (276 183) (288 197) (300 209) (312 217) (324 222) (336 221) (348 216) (360 205) (372 190) (384 170) (396 148) (408 124) (420 100) (432 77) (444 58) (456 43) (468 33) (480 30) (492 33) (504 43) (516 58) (528 77) (540 100) (552 124) (564 148) (576 170) (588 190) (600 205) (612 216) (624 221) (636 222) (648 217) (660 209) (672 197) (684 183) (696 168) (708 154) (720 140) (732 128) (744 118) (756 111) (768 107) (780 106) (792 106) (804 109) (816 113) (828 118) (840 124) (852 129) (864 134) (876 139) (888 142) (900 145) (912 147) (924 148) (936 148) (948 148) (960 147)">
+			<style name="style_wave_line"/>
+		</lv_line>
+	</view>
+</component>

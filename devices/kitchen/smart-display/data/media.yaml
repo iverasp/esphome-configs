@@ -1,0 +1,80 @@
+# "Now playing" for Sendspin (Music Assistant). Track info, play state and
+# artwork go to the media card; its buttons control playback (bindings and
+# events in smart-display.yaml).
+#
+# The display has the metadata, artwork, controller and player roles: it plays
+# the audio on its own speaker. In Music Assistant it shows up as a speaker;
+# group it with other players to mirror and control their playback.
+
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: true
+
+media_player:
+  # Controller role: play/pause/next/previous + playback state. Internal so it
+  # doesn't show up as a media player in Home Assistant.
+  - platform: sendspin
+    id: np_player
+    internal: true
+    on_state:
+      - lvgl_pro_ui.subject.set:
+          subject: subject_playing
+          value: !lambda return id(np_player).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+
+  # Player role: plays the Sendspin audio stream on the board speaker
+  # (audio.yaml in the device package). Volume/mute are controlled from
+  # Music Assistant.
+  - platform: speaker_source
+    id: np_speaker_player
+    internal: true
+    media_pipeline:
+      speaker: board_speaker
+      sources: [np_audio_source]
+      num_channels: 2
+
+media_source:
+  - platform: sendspin
+    id: np_audio_source
+    task_stack_in_psram: true
+
+image:
+  # Cover for the media card, shown in its "artwork" image (cover-scaled).
+  - platform: sendspin
+    id: np_artwork_slot
+    source: ALBUM
+    format: JPEG
+    type: RGB565
+    resize: 640x640
+    current_image:
+      id: np_artwork
+    on_image_display:
+      - lambda: |-
+          lv_obj_t *artwork = lv_obj_find_by_name(home, "artwork");
+          if (artwork != nullptr)
+            lv_image_set_src(artwork, id(np_artwork)->get_lv_image_dsc());
+    # No on_image_clear: the server clears artwork when playback pauses/stops,
+    # but the frame buffer is left intact, so keep showing the last artwork.
+    on_image_error:
+      - lambda: |-
+          lv_obj_t *artwork = lv_obj_find_by_name(home, "artwork");
+          if (artwork != nullptr)
+            lv_image_set_src(artwork, artwork_placeholder);
+
+text_sensor:
+  # Metadata is cleared when playback stops; keep the last track shown.
+  - platform: sendspin
+    id: np_title
+    type: title
+    internal: true
+    filters:
+      - lambda: |-
+          if (x.empty()) return {};
+          return x;
+  - platform: sendspin
+    id: np_artist
+    type: artist
+    internal: true
+    filters:
+      - lambda: |-
+          if (x.empty()) return {};
+          return x;
