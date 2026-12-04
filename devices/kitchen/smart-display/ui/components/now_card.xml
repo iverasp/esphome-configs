@@ -1,0 +1,41 @@
+<component>
+	<previews>
+		<preview name="light" width="500" height="560" style_bg_color="0xF4F1EC" style_pad_all="24"/>
+		<preview name="dark" width="500" height="560" style_bg_color="0x1C1B19" style_pad_all="24"/>
+	</previews>
+
+	<styles>
+		<style name="style_divider" width="100%" height="2" bg_color="{color_light_subtle}" bg_opa="100%"/>
+		<style name="style_divider_dark" bg_color="{color_dark_subtle}"/>
+	</styles>
+
+	<!-- Time and date on top, today's forecast below -->
+	<view extends="card" style_flex_main_place="space_between">
+		<box style_pad_row="{space_xs}">
+			<lv_label text="{subject_time}" style_text_font="font_display" style_text_letter_space="-2"/>
+			<lv_label text="{subject_date}">
+				<style name="style_text_muted"/>
+			</lv_label>
+		</box>
+
+		<lv_obj>
+			<remove_style_all/>
+			<style name="style_divider"/>
+			<style name="style_divider_dark" enabled="{subject_theme_dark == 1}"/>
+		</lv_obj>
+
+		<box width="100%" flex_flow="row" style_flex_cross_place="center" style_pad_column="{space_md}">
+			<lv_obj width="72" height="72" style_radius="{radius_pill}" style_bg_color="{color_warm}" style_bg_opa="20%"
+				style_border_width="0" style_shadow_width="0" scrollable="false">
+				<lv_image src="icon_sun" align="center" style_image_recolor="{color_warm}" style_image_recolor_opa="100%"/>
+			</lv_obj>
+			<lv_label text="{subject_temp . '°'}" style_text_font="font_h1"/>
+			<box flex_grow="1" style_pad_row="{space_xs}" style_pad_left="{space_sm}">
+				<lv_label text="{subject_weather}"/>
+				<lv_label text="{'H ' . subject_temp_high . '°  ·  L ' . subject_temp_low . '°'}">
+					<style name="style_text_muted"/>
+				</lv_label>
+			</box>
+		</box>
+	</view>
+</component>

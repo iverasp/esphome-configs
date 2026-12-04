@@ -1,0 +1,19 @@
+<component>
+	<previews>
+		<preview name="default" width="500" height="280" style_bg_color="0xF4F1EC" style_pad_all="24"/>
+	</previews>
+
+	<!-- Up to three timers side by side. Inactive timers are hidden, and the
+	     whole card is hidden when no timer is running. -->
+	<view extends="card" title="TIMERS"
+		hidden="{subject_timer1_active == 0 AND subject_timer2_active == 0 AND subject_timer3_active == 0}">
+		<box width="100%" flex_flow="row" style_pad_column="{space_md}">
+			<timer_item title="subject_timer1_name" minutes="subject_timer1_min" progress="subject_timer1_progress"
+				hidden="{subject_timer1_active == 0}"/>
+			<timer_item title="subject_timer2_name" minutes="subject_timer2_min" progress="subject_timer2_progress"
+				hidden="{subject_timer2_active == 0}"/>
+			<timer_item title="subject_timer3_name" minutes="subject_timer3_min" progress="subject_timer3_progress"
+				hidden="{subject_timer3_active == 0}"/>
+		</box>
+	</view>
+</component>

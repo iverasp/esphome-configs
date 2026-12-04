@@ -1,0 +1,23 @@
+<screen permanent="true">
+	<!-- Home: time & forecast + timers | now playing | app launchers -->
+	<view flex_flow="row" style_pad_all="{space_xl}" style_pad_column="{space_lg}" scrollable="false">
+		<style name="style_screen_light"/>
+		<style name="style_screen_dark" enabled="{subject_theme_dark == 1}"/>
+
+		<box width="460" height="100%" style_pad_row="{space_lg}">
+			<now_card flex_grow="1"/>
+			<timers_card/>
+		</box>
+
+		<media_card flex_grow="1"/>
+
+		<box width="200" height="100%" style_pad_row="{space_lg}">
+			<app_launcher label="Baby cam" src="icon_camera_lg" color="{color_cool}">
+				<event_cb callback="app_baby_cam_open_cb" trigger="clicked"/>
+			</app_launcher>
+			<app_launcher label="Recipes" src="icon_book_open_lg" color="{color_warm}">
+				<event_cb callback="app_recipes_open_cb" trigger="clicked"/>
+			</app_launcher>
+		</box>
+	</view>
+</screen>

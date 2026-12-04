@@ -1,0 +1,8 @@
+<component>
+	<api>
+		<prop name="text" type="string" default="Caption" help="Muted small text"/>
+	</api>
+	<view extends="lv_label" text="{text}">
+		<style name="style_text_caption"/>
+	</view>
+</component>

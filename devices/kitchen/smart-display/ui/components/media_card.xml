@@ -1,0 +1,64 @@
+<component>
+	<previews>
+		<preview name="default" width="580" height="780" style_bg_color="0xF4F1EC" style_pad_all="24"/>
+	</previews>
+
+	<styles>
+		<style name="style_ctrl" width="64" height="64" radius="{radius_pill}" bg_color="0xFFFFFF" bg_opa="20%"
+			shadow_width="0" border_width="0"/>
+		<style name="style_ctrl_pressed" bg_opa="35%"/>
+		<style name="style_play" width="84" height="84" bg_color="0xFFFFFF" bg_opa="100%"/>
+		<style name="style_ctrl_icon" image_recolor="0xFFFFFF" image_recolor_opa="100%"/>
+		<style name="style_play_icon" image_recolor="{color_light_text}" image_recolor_opa="100%"/>
+	</styles>
+
+	<!-- Album artwork fills the card; track info and controls float over it.
+	     The app swaps the cover with lv_image_set_src() on the "artwork" image. -->
+	<view extends="card" height="100%" style_pad_all="0" style_clip_corner="true">
+		<lv_image name="artwork" src="artwork_placeholder" width="100%" height="100%" inner_align="cover"
+			ignore_layout="true"/>
+
+		<!-- Dark fade so the text and buttons stay readable on any cover. A pre-dithered
+		     A8 image instead of a bg gradient, which bands on the RGB565 display. -->
+		<lv_image src="scrim" width="100%" height="55%" align="bottom_mid" inner_align="tile"
+			ignore_layout="true" style_image_recolor="0x000000" style_image_recolor_opa="100%"/>
+
+		<box width="100%" height="55%" align="bottom_mid" ignore_layout="true" style_flex_main_place="end"
+			style_pad_all="{space_xl}" style_pad_row="{space_lg}" style_text_color="0xFFFFFF">
+			<box style_pad_row="{space_xs}">
+				<lv_label text="{subject_track}" style_text_font="font_h3"/>
+				<lv_label text="{subject_artist}" style_text_opa="75%"/>
+			</box>
+			<box width="100%" flex_flow="row" style_flex_main_place="center" style_flex_cross_place="center"
+				style_pad_column="{space_xl}">
+				<lv_button>
+					<style name="style_ctrl"/>
+					<style name="style_ctrl_pressed" selector="pressed"/>
+					<lv_image src="icon_skip_back" align="center">
+						<style name="style_ctrl_icon"/>
+					</lv_image>
+					<event_cb callback="media_previous_cb" trigger="clicked"/>
+				</lv_button>
+				<lv_button checkable="true" bind_checked="subject_playing">
+					<style name="style_ctrl"/>
+					<style name="style_play"/>
+					<style name="style_ctrl_pressed" selector="pressed"/>
+					<lv_image src="icon_play" align="center" hidden="{subject_playing == 1}">
+						<style name="style_play_icon"/>
+					</lv_image>
+					<lv_image src="icon_pause" align="center" hidden="{subject_playing == 0}">
+						<style name="style_play_icon"/>
+					</lv_image>
+				</lv_button>
+				<lv_button>
+					<style name="style_ctrl"/>
+					<style name="style_ctrl_pressed" selector="pressed"/>
+					<lv_image src="icon_skip_forward" align="center">
+						<style name="style_ctrl_icon"/>
+					</lv_image>
+					<event_cb callback="media_next_cb" trigger="clicked"/>
+				</lv_button>
+			</box>
+		</box>
+	</view>
+</component>

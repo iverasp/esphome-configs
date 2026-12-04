@@ -1,0 +1,125 @@
+<component>
+	<!-- Voice assistant overlay. Mounted once on lv_layer_top() from ui.c, so it
+	     shows above whatever screen is loaded. Driven entirely by subjects:
+	       subject_voice_state  0 idle (hidden), 1 listening, 2 thinking,
+	                            3 responding, 4 error
+	       subject_voice_heard  what the assistant heard (speech-to-text)
+	       subject_voice_reply  the assistant's answer, or the error message
+	     Tapping anywhere dismisses it and calls voice_dismiss_cb. -->
+
+	<consts>
+		<color name="voice_bg_top" value="0x0A1340" />
+		<color name="voice_bg_bottom" value="0x02040F" />
+		<color name="voice_text" value="0xF2F4FF" />
+		<color name="voice_glow" value="0x6FA8FF" />
+		<color name="voice_think" value="0x7C8CFF" />
+		<color name="voice_error" value="0xFF6B6B" />
+	</consts>
+
+	<styles>
+		<style
+			name="style_voice_bg"
+			bg_color="{voice_bg_top}"
+			bg_grad_color="{voice_bg_bottom}"
+			bg_grad_dir="ver"
+			bg_opa="96%"
+			border_width="0"
+			radius="0"
+			pad_all="{space_xl}"
+			text_color="{voice_text}"
+			text_font="font_body"
+		/>
+		<style name="style_voice_status" text_font="font_small" text_letter_space="3" text_opa="60%"/>
+	</styles>
+
+	<animations>
+		<timeline name="timeline_show">
+			<animation
+				prop="opa"
+				target="self"
+				start="0"
+				end="255"
+				duration="250"
+				easing="ease_out"
+			/>
+			<animation
+				prop="translate_x"
+				target="glow"
+				start="-80"
+				end="0"
+				duration="500"
+				easing="ease_out"
+			/>
+		</timeline>
+	</animations>
+
+	<previews>
+		<preview
+			name="screen"
+			width="1280"
+			height="800"
+			style_bg_color="0x1C1B19"
+		/>
+	</previews>
+
+	<view
+		width="100%"
+		height="100%"
+		scrollable="false"
+		hidden="{subject_voice_state == 0}"
+		flex_flow="column"
+		style_flex_main_place="center"
+		style_flex_cross_place="center"
+		style_flex_track_place="center"
+		style_pad_row="{space_lg}"
+	>
+		<style name="style_voice_bg" />
+		<play_timeline_event
+			trigger="{subject_voice_state != 0}"
+			target="self"
+			timeline="timeline_show"
+		/>
+		<set_subject_event
+			trigger="clicked"
+			subject="subject_voice_state"
+			value="0"
+		/>
+		<event_cb trigger="clicked" callback="voice_dismiss_cb" />
+
+		<voice_wave
+			clickable="false"
+			hidden="{subject_voice_state != 1 AND subject_voice_state != 3}"
+		/>
+
+		<lv_label text="LISTENING" hidden="{subject_voice_state != 1}">
+			<style name="style_voice_status"/>
+		</lv_label>
+		<lv_label text="THINKING" hidden="{subject_voice_state != 2}">
+			<style name="style_voice_status"/>
+		</lv_label>
+		<lv_label text="RESPONDING" hidden="{subject_voice_state != 3}">
+			<style name="style_voice_status"/>
+		</lv_label>
+		<lv_label text="SOMETHING WENT WRONG" hidden="{subject_voice_state != 4}" style_text_color="{voice_error}">
+			<style name="style_voice_status"/>
+		</lv_label>
+
+		<lv_label
+			width="900"
+			long_mode="wrap"
+			style_text_align="center"
+			style_text_font="font_h3"
+			text="{subject_voice_heard}"
+			hidden="{subject_voice_heard == ''}"
+		/>
+
+		<lv_label
+			width="900"
+			long_mode="wrap"
+			style_text_align="center"
+			style_text_opa="75%"
+			text="{subject_voice_reply}"
+			hidden="{subject_voice_reply == ''}"
+		/>
+	</view>
+</component>
